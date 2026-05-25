@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库设计学习 - 互动教程</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #06b6d4;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #0f172a;
+            --bg-light: #1e293b;
+            --bg-card: #283044;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --gradient-1: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+            --gradient-2: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled {
+            padding: 0.6rem 2rem;
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        .nav-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+            position: relative;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--text);
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            line-height: 1;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--gradient-1);
+            z-index: 1001;
+            transition: width 0.1s;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 6rem 2rem 4rem;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background: var(--gradient-2);
+            z-index: 0;
+        }
+
+        .hero-bg::before {
+            content: '';
+            position: absolute;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
+            top: -200px;
+            right: -200px;
+        }
+
+        .hero-bg::after {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(6, 182, 212, 0.06) 0%, transparent 70%);
+            bottom: -100px;
+            left: -100px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 800px;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 0.4rem 1.2rem;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.3px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 .gradient-text {
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: clamp(1.1rem, 2.5vw, 1.3rem);
+            color: var(--text-muted);
+            margin-bottom: 2.5rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.85rem 2rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--text-muted);
+        }
+
+        /* Stats */
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin-top: 4rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Sections */
+        section {
+            padding: 5rem 2rem;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 3.5rem;
+        }
+
+        .section-tag {
+            display: inline-block;
+            padding: 0.35rem 0.9rem;
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: var(--secondary);
+            margin-bottom: 1rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .section-header h2 {
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .section-header p {
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto;
+            font-size: 1.1rem;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.8rem;
+            transition: all 0.25s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .card-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        .card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .card-en {
+            color: var(--primary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        /* Tabs */
+        .tabs-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .tabs-header {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-btn {
+            padding: 1.2rem 2rem;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            white-space: nowrap;
+            transition: color 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 2rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Code Block */
+        .code-block {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+            font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+            font-size: 0.85rem;
+            line-height: 1.7;
+        }
+
+        .code-keyword { color: #c678dd; }
+        .code-string { color: #98c379; }
+        .code-comment { color: #5c6370; font-style: italic; }
+        .code-type { color: #e5c07b; }
+        .code-func { color: #61afef; }
+        .code-number { color: #d19a66; }
+
+        /* ER Diagram */
+        .er-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .er-entity {
+            background: var(--bg);
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .er-entity h4 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .er-attributes {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .er-relationship {
+            width: 80px;
+            height: 80px;
+            background: var(--bg-card);
+            border: 1px solid var(--accent);
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .er-relationship span {
+            transform: rotate(-45deg);
+            font-weight: 600;
+            color: var(--accent);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .er-line {
+            height: 3px;
+            width: 60px;
+            background: var(--border);
+            position: relative;
+        }
+
+        .er-line::before,
+        .er-line::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border: 2px solid var(--text-muted);
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .er-line::before {
+            left: -5px;
+            border-radius: 50%;
+        }
+
+        .er-line::after {
+            right: -5px;
+            transform: translateY(-50%) rotate(45deg);
+        }
+
+        /* Quiz Section */
+        .quiz-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2.5rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .quiz-progress {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .quiz-progress-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--bg);
+            border-radius: 4px;
+            margin: 0 1rem;
+            overflow: hidden;
+        }
+
+        .quiz-progress-fill {
+            height: 100%;
+            background: var(--gradient-1);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .quiz-question {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .quiz-option {
+            padding: 1rem 1.5rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-size: 0.95rem;
+        }
+
+        .quiz-option:hover:not(.disabled) {
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .quiz-option.wrong {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.08);
+        }
+
+        .quiz-option.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        .quiz-feedback {
+            margin-top: 1.2rem;
+            padding: 0.9rem 1.2rem;
+            border-radius: 8px;
+            display: none;
+            font-size: 0.95rem;
+        }
+
+        .quiz-feedback.show {
+            display: block;
+        }
+
+        .quiz-feedback.correct {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .quiz-feedback.wrong {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .quiz-btn {
+            margin-top: 1.2rem;
+            padding: 0.7rem 1.8rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: none;
+        }
+
+        .quiz-btn.show {
+            display: inline-block;
+        }
+
+        .quiz-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .quiz-score {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .quiz-score h3 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .quiz-score .score-number {
+            font-size: 4rem;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Normalization Table */
+        .normal-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 1rem 0;
+            border-radius: 8px;
+            overflow: hidden;
+            font-size: 0.9rem;
+        }
+
+        .normal-table th,
+        .normal-table td {
+            padding: 1rem 1.2rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .normal-table th {
+            background: var(--bg);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .normal-table td {
+            background: var(--bg-card);
+        }
+
+        .normal-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-primary { background: rgba(99, 102, 241, 0.2); color: var(--primary); }
+        .badge-success { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .badge-accent { background: rgba(245, 158, 11, 0.2); color: var(--accent); }
+
+        /* Interactive Demo */
+        .demo-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        .demo-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .demo-btn {
+            padding: 0.5rem 1.2rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.15s;
+            font-size: 0.85rem;
+        }
+
+        .demo-btn:hover,
+        .demo-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .demo-output {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 1.2rem;
+            min-height: 200px;
+        }
+
+        /* Relationship Types */
+        .rel-types {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .rel-type {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .rel-type:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .rel-type.selected {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .rel-label {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        .rel-type h4 {
+            margin-bottom: 0.5rem;
+        }
+
+        .rel-type p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-light);
+            border-top: 1px solid var(--border);
+            padding: 3rem 2rem;
+            text-align: center;
+            margin-top: 3rem;
+        }
+
+        .footer-content {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary);
+        }
+
+        .copyright {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Animations */
+        .animate-on-scroll {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease;
+        }
+
+        .animate-on-scroll.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: var(--bg-light);
+                flex-direction: column;
+                padding: 1rem;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .nav-links.show {
+                display: flex;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .stats {
+                gap: 2rem;
+            }
+
+            .er-diagram {
+                flex-direction: column;
+            }
+
+            .er-line {
+                width: 3px;
+                height: 40px;
+            }
+
+            .er-line::before {
+                left: 50%;
+                transform: translate(-50%, -100%);
+            }
+
+            .er-line::after {
+                right: 50%;
+                transform: translate(50%, 100%);
+            }
+
+            .quiz-container {
+                padding: 1.5rem;
+            }
+
+            section {
+                padding: 3rem 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .btn {
+                width: 100%;
+                text-align: center;
+            }
+
+            .tab-btn {
+                padding: 1rem 1.2rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg);
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            border: 1px solid var(--border);
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+
+        /* Accordion */
+        .accordion {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .accordion-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .accordion-header {
+            padding: 1.2rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .accordion-header:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .accordion-header h4 {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .accordion-icon {
+            transition: transform 0.3s;
+            font-size: 1.2rem;
+        }
+
+        .accordion-item.open .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        .accordion-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .accordion-item.open .accordion-body {
+            max-height: 500px;
+        }
+
+        .accordion-content {
+            padding: 0 1.5rem 1.5rem;
+            color: var(--text-muted);
+        }
+
+        /* Highlight box */
+        .highlight-box {
+            background: rgba(99, 102, 241, 0.06);
+            border-left: 3px solid var(--primary);
+            border-radius: 0 8px 8px 0;
+            padding: 1rem 1.2rem;
+            margin: 1rem 0;
+        }
+
+        .highlight-box p {
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .highlight-box.warning {
+            background: rgba(245, 158, 11, 0.06);
+            border-color: var(--accent);
+        }
+
+        .highlight-box.success {
+            background: rgba(16, 185, 129, 0.06);
+            border-color: var(--success);
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <div class="nav-container">
+            <div class="logo">DB Design Lab</div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#home" class="active">首页</a></li>
+                <li><a href="#basics">基础概念</a></li>
+                <li><a href="#er-diagram">ER 图</a></li>
+                <li><a href="#normalization">范式理论</a></li>
+                <li><a href="#relationships">关系类型</a></li>
+                <li><a href="#quiz">测验</a></li>
+            </ul>
+            <button class="menu-toggle" id="menuToggle">Menu</button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <span class="hero-badge">互动式学习教程</span>
+            <h1>掌握<span class="gradient-text">数据库设计</span><br>的核心艺术</h1>
+            <p>从基础概念到高级范式，通过交互式演示和实战测验，轻松构建高效、规范的数据库结构</p>
+            <div class="hero-buttons">
+                <a href="#basics" class="btn btn-primary">开始学习</a>
+                <a href="#quiz" class="btn btn-outline">参加测验</a>
+            </div>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number">6</div>
+                    <div class="stat-label">核心章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">10+</div>
+                    <div class="stat-label">互动演示</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">5</div>
+                    <div class="stat-label">测验题目</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Basics Section -->
+    <section id="basics">
+        <div class="section-header animate-on-scroll">
+            <span class="section-tag">第一章</span>
+            <h2>数据库基础概念</h2>
+            <p>理解数据库设计的核心术语与基本原理</p>
+        </div>
+        <div class="cards-grid">
+            <div class="card animate-on-scroll">
+                <div class="card-number">01</div>
+                <h3>数据库</h3>
+                <p class="card-en">Database</p>
+                <p>按照特定数据模型组织、存储和管理数据的集合。关系型数据库使用表格形式存储数据，是最常见的数据库类型。</p>
+            </div>
+            <div class="card animate-on-scroll">
+                <div class="card-number">02</div>
+                <h3>表</h3>
+                <p class="card-en">Table</p>
+                <p>数据的基本组织单位，由行（记录）和列（字段）组成。每个表代表一个实体类型，如"用户"、"订单"等。</p>
+            </div>
+            <div class="card animate-on-scroll">
+                <div class="card-number">03</div>
+                <h3>主键</h3>
+                <p class="card-en">Primary Key</p>
+                <p>唯一标识表中每条记录的字段或字段组合。主键不能为 NULL，且值必须唯一，是数据完整性的基石。</p>
+            </div>
+            <div class="card animate-on-scroll">
+                <div class="card-number">04</div>
+                <h3>外键</h3>
+                <p class="card-en">Foreign Key</p>
+                <p>用于建立表与表之间关联的字段。外键指向另一个表的主键，是关系型数据库"关系"概念的核心体现。</p>
+            </div>
+            <div class="card animate-on-scroll">
+                <div class="card-number">05</div>
+                <h3>字段</h3>
+                <p class="card-en">Column</p>
+                <p>表中定义数据类型的列，每个字段都有名称和数据类型（如 INT、VARCHAR、DATE），决定了存储数据的格式。</p>
+            </div>
+            <div class="card animate-on-scroll">
+                <div class="card-number">06</div>
+                <h3>记录</h3>
+                <p class="card-en">Row</p>
+                <p>表中的一行数据，代表一个具体的实体实例。例如用户表中的一条记录可能包含"张三"的完整信息。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ER Diagram Section -->
+    <section id="er-diagram">
+        <div class="section-header animate-on-scroll">
+            <span class="section-tag">第二章</span>
+            <h2>实体关系图 (ER Diagram)</h2>
+            <p>可视化表示数据库结构的标准方法</p>
+        </div>
+
+        <div class="tabs-container animate-on-scroll">
+            <div class="tabs-header">
+                <button class="tab-btn active" data-tab="er-intro">概念介绍</button>
+                <button class="tab-btn" data-tab="er-example">实例演示</button>
+                <button class="tab-btn" data-tab="er-sql">SQL 实现</button>
+            </div>
+
+            <div class="tab-content active" id="er-intro">
+                <h3>什么是 ER 图？</h3>
+                <p style="color: var(--text-muted); margin: 1rem 0;">ER 图（Entity-Relationship Diagram）是数据库设计的蓝图，用于描述系统中涉及的实体及其之间的关系。</p>
+                
+                <div class="highlight-box">
+                    <p><strong>核心元素：</strong>实体（矩形）、属性（椭圆）、关系（菱形）、连接（线段）</p>
+                </div>
+
+                <table class="normal-table">
+                    <thead>
+                        <tr>
+                            <th>符号</th>
+                            <th>含义</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge badge-primary">矩形</span></td>
+                            <td>实体 (Entity)</td>
+                            <td>表示现实中的对象，如"学生"、"课程"</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-accent">椭圆</span></td>
+                            <td>属性 (Attribute)</td>
+                            <td>描述实体的特征，如"姓名"、"学号"</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-success">菱形</span></td>
+                            <td>关系 (Relationship)</td>
+                            <td>实体之间的关联，如"选修"、"属于"</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">线段</span></td>
+                            <td>连接</td>
+                            <td>连接实体、属性和关系</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tab-content" id="er-example">
+                <h3>学生-课程 ER 模型</h3>
+                <p style="color: var(--text-muted); margin: 1rem 0;">以下是一个典型的学生选课系统的 ER 关系示意：</p>
+                
+                <div class="er-diagram">
+                    <div class="er-entity">
+                        <h4>学生</h4>
+                        <div class="er-attributes">
+                            学号 (PK)<br>
+                            姓名<br>
+                            年龄<br>
+                            专业
+                        </div>
+                    </div>
+                    <div class="er-line"></div>
+                    <div class="er-relationship"><span>选修</span></div>
+                    <div class="er-line"></div>
+                    <div class="er-entity">
+                        <h4>课程</h4>
+                        <div class="er-attributes">
+                            课程号 (PK)<br>
+                            课程名<br>
+                            学分<br>
+                            学时
+                        </div>
+                    </div>
+                </div>
+
+                <div class="highlight-box success">
+                    <p>一个学生可以选修多门课程，一门课程也可以被多个学生选修，这是典型的 <strong>多对多 (M:N)</strong> 关系。</p>
+                </div>
+            </div>
+
+            <div class="tab-content" id="er-sql">
+                <h3>将 ER 图转换为 SQL</h3>
+                <p style="color: var(--text-muted); margin: 1rem 0;">根据上面的 ER 模型，我们可以创建以下数据库表：</p>
+
+                <div class="code-block">
+<span class="code-comment">-- 创建学生表</span>
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Students</span> (
+    student_id   <span class="code-type">INT</span> <span class="code-keyword">PRIMARY KEY</span>,
+    name         <span class="code-type">VARCHAR</span>(<span class="code-number">50</span>),
+    age          <span class="code-type">INT</span>,
+    major        <span class="code-type">VARCHAR</span>(<span class="code-number">50</span>)
+);
+
+<span class="code-comment">-- 创建课程表</span>
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Courses</span> (
+    course_id    <span class="code-type">INT</span> <span class="code-keyword">PRIMARY KEY</span>,
+    course_name  <span class="code-type">VARCHAR</span>(<span class="code-number">100</span>),
+    credits      <span class="code-type">INT</span>,
+    hours        <span class="code-type">INT</span>
+);
+
+<span class="code-comment">-- 创建关联表（处理 M:N 关系）</span>
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Enrollments</span> (
+    student_id   <span class="code-type">INT</span>,
+    course_id    <span class="code-type">INT</span>,
+    enroll_date  <span class="code-type">DATE</span>,
+    grade        <span class="code-type">DECIMAL</span>(<span class="code-number">5</span>,<span class="code-number">2</span>),
+    <span class="code-keyword">PRIMARY KEY</span> (student_id, course_id),
+    <span class="code-keyword">FOREIGN KEY</span> (student_id) <span class="code-keyword">REFERENCES</span> <span class="code-type">Students</span>(student_id),
+    <span class="code-keyword">FOREIGN KEY</span> (course_id) <span class="code-keyword">REFERENCES</span> <span class="code-type">Courses</span>(course_id)
+);
+                </div>
+
+                <div class="highlight-box warning">
+                    <p><strong>注意：</strong>多对多关系需要通过中间表（关联表）来实现，中间表包含两个外键，共同组成复合主键。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Normalization Section -->
+    <section id="normalization">
+        <div class="section-header animate-on-scroll">
+            <span class="section-tag">第三章</span>
+            <h2>数据库范式理论</h2>
+            <p>规范化是消除数据冗余和异常的关键步骤</p>
+        </div>
+
+        <div class="accordion animate-on-scroll">
+            <div class="accordion-item open">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>第一范式 (1NF) - 原子性</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <p>每个字段都必须是不可再分的原子值，不能包含多个值或重复的列。</p>
+                        
+                        <div class="highlight-box">
+                            <p><strong>反例：</strong>一个"电话号码"字段存储了多个号码 "138001, 139002" — 违反 1NF</p>
+                        </div>
+
+                        <table class="normal-table">
+                            <thead>
+                                <tr>
+                                    <th>学号</th>
+                                    <th>姓名</th>
+                                    <th>课程</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>001</td>
+                                    <td>张三</td>
+                                    <td>数学, 物理</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="color: var(--text-muted); margin-top: 0.5rem; font-size: 0.9rem;">"课程" 列包含多个值，不符合 1NF</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>第二范式 (2NF) - 完全依赖</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <p>满足 1NF，且所有非主键字段都完全依赖于整个主键（而非主键的一部分）。仅适用于复合主键的情况。</p>
+                        
+                        <div class="highlight-box warning">
+                            <p><strong>问题：</strong>如果 (学号, 课程号) 是主键，而"姓名"只依赖于"学号"，则存在部分依赖，违反 2NF。</p>
+                        </div>
+
+                        <div class="code-block">
+<span class="code-comment">-- 拆分前（违反 2NF）</span>
+<span class="code-type">成绩表</span>(学号, 课程号, 姓名, 成绩)
+<span class="code-comment">-- 姓名只依赖于学号，不依赖于课程号</span>
+
+<span class="code-comment">-- 拆分后（符合 2NF）</span>
+<span class="code-type">学生表</span>(学号, 姓名)
+<span class="code-type">成绩表</span>(学号, 课程号, 成绩)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>第三范式 (3NF) - 消除传递依赖</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <p>满足 2NF，且非主键字段之间不存在依赖关系。每个非主键字段都直接依赖于主键。</p>
+                        
+                        <div class="highlight-box success">
+                            <p><strong>例子：</strong>如果"系名"依赖于"学号"，而"系主任"依赖于"系名"，则存在传递依赖：学号 → 系名 → 系主任</p>
+                        </div>
+
+                        <div class="code-block">
+<span class="code-comment">-- 拆分前（违反 3NF）</span>
+<span class="code-type">学生表</span>(学号, 姓名, 系名, 系主任)
+
+<span class="code-comment">-- 拆分后（符合 3NF）</span>
+<span class="code-type">学生表</span>(学号, 姓名, 系名)
+<span class="code-type">院系表</span>(系名, 系主任)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>BC 范式 (BCNF) - 更强约束</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <p>3NF 的增强版本。对于每一个非平凡的函数依赖 X → Y，X 必须是超键。消除了 3NF 中主属性对候选键的部分依赖。</p>
+                        
+                        <div class="highlight-box">
+                            <p><strong>场景：</strong>当表中存在多个候选键，且它们有重叠字段时，3NF 可能仍然存在问题，需要 BCNF。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-container animate-on-scroll">
+            <h3 style="margin-bottom: 1rem;">范式规范化演示</h3>
+            <p style="color: var(--text-muted); margin-bottom: 1rem;">点击按钮查看表如何逐步规范化：</p>
+            <div class="demo-controls">
+                <button class="demo-btn active" onclick="showDemo('unnormalized')">未规范化</button>
+                <button class="demo-btn" onclick="showDemo('1nf')">1NF</button>
+                <button class="demo-btn" onclick="showDemo('2nf')">2NF</button>
+                <button class="demo-btn" onclick="showDemo('3nf')">3NF</button>
+            </div>
+            <div class="demo-output" id="demoOutput"></div>
+        </div>
+    </section>
+
+    <!-- Relationships Section -->
+    <section id="relationships">
+        <div class="section-header animate-on-scroll">
+            <span class="section-tag">第四章</span>
+            <h2>实体关系类型</h2>
+            <p>了解数据库中三种基本的关系类型</p>
+        </div>
+
+        <div class="rel-types animate-on-scroll">
+            <div class="rel-type" onclick="selectRelType(this, 'one-to-one')">
+                <div class="rel-label">1 : 1</div>
+                <h4>一对一</h4>
+                <p>一个实体实例只与另一个实体的一个实例相关联</p>
+            </div>
+            <div class="rel-type" onclick="selectRelType(this, 'one-to-many')">
+                <div class="rel-label">1 : N</div>
+                <h4>一对多</h4>
+                <p>一个实体实例可以与多个另一个实体的实例相关联</p>
+            </div>
+            <div class="rel-type" onclick="selectRelType(this, 'many-to-many')">
+                <div class="rel-label">M : N</div>
+                <h4>多对多</h4>
+                <p>多个实体实例可以与多个另一个实体的实例相关联</p>
+            </div>
+        </div>
+
+        <div class="demo-container animate-on-scroll" id="relDetail" style="display: none;">
+            <div id="relContent"></div>
+        </div>
+    </section>
+
+    <!-- SQL Practice Section -->
+    <section id="sql-practice">
+        <div class="section-header animate-on-scroll">
+            <span class="section-tag">第五章</span>
+            <h2>SQL 语法速查</h2>
+            <p>常用 SQL 语句，点击展开查看详情</p>
+        </div>
+
+        <div class="accordion animate-on-scroll">
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>创建数据库和表</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <div class="code-block">
+<span class="code-keyword">CREATE DATABASE</span> <span class="code-type">SchoolDB</span>;
+
+<span class="code-keyword">USE</span> <span class="code-type">SchoolDB</span>;
+
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Students</span> (
+    id          <span class="code-type">INT</span> <span class="code-keyword">AUTO_INCREMENT PRIMARY KEY</span>,
+    name        <span class="code-type">VARCHAR</span>(<span class="code-number">100</span>) <span class="code-keyword">NOT NULL</span>,
+    email       <span class="code-type">VARCHAR</span>(<span class="code-number">150</span>) <span class="code-keyword">UNIQUE</span>,
+    birth_date  <span class="code-type">DATE</span>,
+    created_at  <span class="code-type">TIMESTAMP DEFAULT</span> <span class="code-func">CURRENT_TIMESTAMP</span>
+);
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>查询数据 (SELECT)</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <div class="code-block">
+<span class="code-comment">-- 查询所有学生</span>
+<span class="code-keyword">SELECT</span> * <span class="code-keyword">FROM</span> <span class="code-type">Students</span>;
+
+<span class="code-comment">-- 条件查询</span>
+<span class="code-keyword">SELECT</span> name, email <span class="code-keyword">FROM</span> <span class="code-type">Students</span>
+<span class="code-keyword">WHERE</span> birth_date > <span class="code-string">'2000-01-01'</span>
+<span class="code-keyword">ORDER BY</span> name <span class="code-keyword">ASC</span>
+<span class="code-keyword">LIMIT</span> <span class="code-number">10</span>;
+
+<span class="code-comment">-- 连接查询</span>
+<span class="code-keyword">SELECT</span> s.name, c.course_name
+<span class="code-keyword">FROM</span> <span class="code-type">Students</span> s
+<span class="code-keyword">JOIN</span> <span class="code-type">Enrollments</span> e <span class="code-keyword">ON</span> s.id = e.student_id
+<span class="code-keyword">JOIN</span> <span class="code-type">Courses</span> c <span class="code-keyword">ON</span> c.id = e.course_id;
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>插入和更新数据</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <div class="code-block">
+<span class="code-comment">-- 插入数据</span>
+<span class="code-keyword">INSERT INTO</span> <span class="code-type">Students</span> (name, email, birth_date)
+<span class="code-keyword">VALUES</span> (<span class="code-string">'张三'</span>, <span class="code-string">'zhang@example.com'</span>, <span class="code-string">'2001-05-15'</span>);
+
+<span class="code-comment">-- 更新数据</span>
+<span class="code-keyword">UPDATE</span> <span class="code-type">Students</span>
+<span class="code-keyword">SET</span> email = <span class="code-string">'new_email@example.com'</span>
+<span class="code-keyword">WHERE</span> id = <span class="code-number">1</span>;
+
+<span class="code-comment">-- 删除数据</span>
+<span class="code-keyword">DELETE FROM</span> <span class="code-type">Students</span> <span class="code-keyword">WHERE</span> id = <span class="code-number">1</span>;
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <h4>索引和约束</h4>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <div class="code-block">
+<span class="code-comment">-- 创建索引加速查询</span>
+<span class="code-keyword">CREATE INDEX</span> idx_name <span class="code-keyword">ON</span> <span class="code-type">Students</span>(name);
+<span class="code-keyword">CREATE INDEX</span> idx_email <span class="code-keyword">ON</span> <span class="code-type">Students</span>(email);
+
+<span class="code-comment">-- 添加外键约束</span>
+<span class="code-keyword">ALTER TABLE</span> <span class="code-type">Enrollments</span>
+<span class="code-keyword">ADD CONSTRAINT</span> fk_student
+<span class="code-keyword">FOREIGN KEY</span> (student_id) <span class="code-keyword">REFERENCES</span> <span class="code-type">Students</span>(id)
+<span class="code-keyword">ON DELETE CASCADE</span>;
+                        </div>
+                        <div class="highlight-box success">
+                            <p><strong>ON DELETE CASCADE</strong> 表示当父记录被删除时，关联的子记录也会被自动删除。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quiz Section -->
+    <section id="quiz">
+        <div class="section-header animate-on-scroll">
+            <span class="section-tag">实战测验</span>
+            <h2>检验你的学习成果</h2>
+            <p>完成以下测验，测试你对数据库设计的掌握程度</p>
+        </div>
+
+        <div class="quiz-container animate-on-scroll" id="quizContainer">
+            <div class="quiz-progress">
+                <span id="quizCounter">1/5</span>
+                <div class="quiz-progress-bar">
+                    <div class="quiz-progress-fill" id="quizProgressFill" style="width: 20%"></div>
+                </div>
+                <span id="quizScore">得分: 0</span>
+            </div>
+            <div id="quizContent"></div>
+            <div class="quiz-feedback" id="quizFeedback"></div>
+            <button class="quiz-btn" id="quizBtn" onclick="nextQuestion()">下一题</button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="logo" style="margin-bottom: 1.5rem;">DB Design Lab</div>
+            <div class="footer-links">
+                <a href="#basics">基础概念</a>
+                <a href="#er-diagram">ER 图</a>
+                <a href="#normalization">范式理论</a>
+                <a href="#relationships">关系类型</a>
+                <a href="#quiz">测验</a>
+            </div>
+            <p class="copyright">© 2026 DB Design Lab — 数据库设计互动教程 | 用知识构建更好的数据世界</p>
+        </div>
+    </footer>
+
+    <script>
+        // Navigation
+        const navbar = document.getElementById('navbar');
+        const menuToggle = document.getElementById('menuToggle');
+        const navLinks = document.getElementById('navLinks');
+        const progressBar = document.getElementById('progressBar');
+
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 50);
+            
+            const winScroll = document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            progressBar.style.width = (winScroll / height) * 100 + '%';
+
+            // Active nav link
+            const sections = document.querySelectorAll('section[id]');
+            sections.forEach(section => {
+                const top = section.offsetTop - 100;
+                const bottom = top + section.offsetHeight;
+                const id = section.getAttribute('id');
+                const link = document.querySelector(`.nav-links a[href="#${id}"]`);
+                if (link) {
+                    link.classList.toggle('active', winScroll >= top && winScroll < bottom);
+                }
+            });
+        });
+
+        menuToggle.addEventListener('click', () => {
+            navLinks.classList.toggle('show');
+            menuToggle.textContent = navLinks.classList.contains('show') ? 'Close' : 'Menu';
+        });
+
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('show');
+                menuToggle.textContent = 'Menu';
+            });
+        });
+
+        // Scroll Animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.dataset.tab;
+                btn.closest('.tabs-container').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.closest('.tabs-container').querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        // Accordion
+        function toggleAccordion(header) {
+            const item = header.closest('.accordion-item');
+            const isOpen = item.classList.contains('open');
+            item.closest('.accordion').querySelectorAll('.accordion-item').forEach(i => i.classList.remove('open'));
+            if (!isOpen) item.classList.add('open');
+        }
+
+        // Demo: Normalization
+        const demoData = {
+            unnormalized: {
+                title: '未规范化的表 - 存在数据冗余',
+                table: `
+                    <table class="normal-table">
+                        <thead><tr><th>学号</th><th>姓名</th><th>系名</th><th>系主任</th><th>课程</th><th>成绩</th></tr></thead>
+                        <tbody>
+                            <tr><td>001</td><td>张三</td><td>计算机</td><td>李教授</td><td>数据库, 算法</td><td>90, 85</td></tr>
+                            <tr><td>002</td><td>李四</td><td>数学</td><td>王教授</td><td>高数</td><td>95</td></tr>
+                        </tbody>
+                    </table>`,
+                issues: '问题：课程和成绩列包含多个值（违反 1NF）；系名和系主任重复存储；数据存在严重冗余。'
+            },
+            '1nf': {
+                title: '第一范式 (1NF) - 确保原子性',
+                table: `
+                    <table class="normal-table">
+                        <thead><tr><th>学号</th><th>姓名</th><th>系名</th><th>系主任</th><th>课程</th><th>成绩</th></tr></thead>
+                        <tbody>
+                            <tr><td>001</td><td>张三</td><td>计算机</td><td>李教授</td><td>数据库</td><td>90</td></tr>
+                            <tr><td>001</td><td>张三</td><td>计算机</td><td>李教授</td><td>算法</td><td>85</td></tr>
+                            <tr><td>002</td><td>李四</td><td>数学</td><td>王教授</td><td>高数</td><td>95</td></tr>
+                        </tbody>
+                    </table>`,
+                issues: '改进：所有列都是原子值。仍存在：学号、姓名、系名等数据重复存储。'
+            },
+            '2nf': {
+                title: '第二范式 (2NF) - 消除部分依赖',
+                table: `
+                    <p><strong>学生表</strong></p>
+                    <table class="normal-table" style="margin-bottom: 1rem;">
+                        <thead><tr><th>学号 (PK)</th><th>姓名</th><th>系名</th><th>系主任</th></tr></thead>
+                        <tbody>
+                            <tr><td>001</td><td>张三</td><td>计算机</td><td>李教授</td></tr>
+                            <tr><td>002</td><td>李四</td><td>数学</td><td>王教授</td></tr>
+                        </tbody>
+                    </table>
+                    <p><strong>成绩表</strong></p>
+                    <table class="normal-table">
+                        <thead><tr><th>学号 (FK)</th><th>课程</th><th>成绩</th></tr></thead>
+                        <tbody>
+                            <tr><td>001</td><td>数据库</td><td>90</td></tr>
+                            <tr><td>001</td><td>算法</td><td>85</td></tr>
+                            <tr><td>002</td><td>高数</td><td>95</td></tr>
+                        </tbody>
+                    </table>`,
+                issues: '改进：消除了重复的学生信息。仍存在：系主任依赖于系名，而非直接依赖于学号（传递依赖）。'
+            },
+            '3nf': {
+                title: '第三范式 (3NF) - 消除传递依赖',
+                table: `
+                    <p><strong>学生表</strong></p>
+                    <table class="normal-table" style="margin-bottom: 1rem;">
+                        <thead><tr><th>学号 (PK)</th><th>姓名</th><th>系名 (FK)</th></tr></thead>
+                        <tbody>
+                            <tr><td>001</td><td>张三</td><td>计算机</td></tr>
+                            <tr><td>002</td><td>李四</td><td>数学</td></tr>
+                        </tbody>
+                    </table>
+                    <p><strong>院系表</strong></p>
+                    <table class="normal-table" style="margin-bottom: 1rem;">
+                        <thead><tr><th>系名 (PK)</th><th>系主任</th></tr></thead>
+                        <tbody>
+                            <tr><td>计算机</td><td>李教授</td></tr>
+                            <tr><td>数学</td><td>王教授</td></tr>
+                        </tbody>
+                    </table>
+                    <p><strong>成绩表</strong></p>
+                    <table class="normal-table">
+                        <thead><tr><th>学号 (FK)</th><th>课程</th><th>成绩</th></tr></thead>
+                        <tbody>
+                            <tr><td>001</td><td>数据库</td><td>90</td></tr>
+                            <tr><td>001</td><td>算法</td><td>85</td></tr>
+                            <tr><td>002</td><td>高数</td><td>95</td></tr>
+                        </tbody>
+                    </table>`,
+                issues: '完成：所有非主键字段都直接依赖于主键，无冗余，无异常。这就是规范化设计的目标。'
+            }
+        };
+
+        function showDemo(type) {
+            const data = demoData[type];
+            document.querySelectorAll('.demo-controls .demo-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('demoOutput').innerHTML = `
+                <h4 style="margin-bottom: 1rem;">${data.title}</h4>
+                ${data.table}
+                <div class="highlight-box" style="margin-top: 1rem;">
+                    <p>${data.issues}</p>
+                </div>
+            `;
+        }
+
+        // Relationship Types
+        const relData = {
+            'one-to-one': {
+                title: '一对一关系 (1:1)',
+                example: '用户 ↔ 用户档案',
+                desc: '每个用户有且仅有一个档案，每个档案属于且仅属于一个用户。',
+                sql: `<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Users</span> (
+    id <span class="code-type">INT PRIMARY KEY</span>,
+    username <span class="code-type">VARCHAR</span>(<span class="code-number">50</span>)
+);
+
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Profiles</span> (
+    user_id <span class="code-type">INT PRIMARY KEY</span>,  <span class="code-comment">-- 同时是 PK 和 FK</span>
+    bio <span class="code-type">TEXT</span>,
+    avatar <span class="code-type">VARCHAR</span>(<span class="code-number">255</span>),
+    <span class="code-keyword">FOREIGN KEY</span> (user_id) <span class="code-keyword">REFERENCES</span> <span class="code-type">Users</span>(id)
+);`
+            },
+            'one-to-many': {
+                title: '一对多关系 (1:N)',
+                example: '部门 ↔ 员工',
+                desc: '一个部门可以有多个员工，但每个员工只属于一个部门。这是最常见的关系类型。',
+                sql: `<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Departments</span> (
+    id <span class="code-type">INT PRIMARY KEY</span>,
+    name <span class="code-type">VARCHAR</span>(<span class="code-number">100</span>)
+);
+
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Employees</span> (
+    id <span class="code-type">INT PRIMARY KEY</span>,
+    name <span class="code-type">VARCHAR</span>(<span class="code-number">100</span>),
+    dept_id <span class="code-type">INT</span>,  <span class="code-comment">-- 外键放在"多"的一方</span>
+    <span class="code-keyword">FOREIGN KEY</span> (dept_id) <span class="code-keyword">REFERENCES</span> <span class="code-type">Departments</span>(id)
+);`
+            },
+            'many-to-many': {
+                title: '多对多关系 (M:N)',
+                example: '学生 ↔ 课程',
+                desc: '一个学生可以选修多门课程，一门课程也可以被多个学生选修。需要通过中间表实现。',
+                sql: `<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Students</span> (
+    id <span class="code-type">INT PRIMARY KEY</span>,
+    name <span class="code-type">VARCHAR</span>(<span class="code-number">100</span>)
+);
+
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Courses</span> (
+    id <span class="code-type">INT PRIMARY KEY</span>,
+    title <span class="code-type">VARCHAR</span>(<span class="code-number">100</span>)
+);
+
+<span class="code-comment">-- 中间表</span>
+<span class="code-keyword">CREATE TABLE</span> <span class="code-type">Enrollments</span> (
+    student_id <span class="code-type">INT</span>,
+    course_id <span class="code-type">INT</span>,
+    <span class="code-keyword">PRIMARY KEY</span> (student_id, course_id),
+    <span class="code-keyword">FOREIGN KEY</span> (student_id) <span class="code-keyword">REFERENCES</span> <span class="code-type">Students</span>(id),
+    <span class="code-keyword">FOREIGN KEY</span> (course_id) <span class="code-keyword">REFERENCES</span> <span class="code-type">Courses</span>(id)
+);`
+            }
+        };
+
+        function selectRelType(el, type) {
+            document.querySelectorAll('.rel-type').forEach(t => t.classList.remove('selected'));
+            el.classList.add('selected');
+            const data = relData[type];
+            document.getElementById('relDetail').style.display = 'block';
+            document.getElementById('relContent').innerHTML = `
+                <h3 style="margin-bottom: 0.5rem;">${data.title}</h3>
+                <p style="color: var(--secondary); font-weight: 500; margin-bottom: 0.5rem;">典型示例：${data.example}</p>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">${data.desc}</p>
+                <div class="code-block">${data.sql}</div>
+                <div class="highlight-box success">
+                    <p><strong>设计要点：</strong>1:1 关系中，外键可以放在任意一方；1:N 关系中，外键放在"多"的一方；M:N 关系必须使用中间表。</p>
+                </div>
+            `;
+        }
+
+        // Quiz
+        const quizData = [
+            {
+                question: '在关系型数据库中，用于唯一标识表中每条记录的字段称为什么？',
+                options: ['外键 (Foreign Key)', '主键 (Primary Key)', '索引 (Index)', '约束 (Constraint)'],
+                correct: 1,
+                explanation: '主键 (Primary Key) 是唯一标识每条记录的字段，其值不能重复且不能为 NULL。'
+            },
+            {
+                question: '以下哪种情况违反了第一范式 (1NF)？',
+                options: ['表中有一个自增的 ID 字段', '一个"地址"字段同时存储了省、市、街道', '两个表之间通过外键关联', '使用了复合主键'],
+                correct: 1,
+                explanation: '1NF 要求每个字段都是原子的，不能包含多个值。将省、市、街道放在一个字段中违反了原子性原则。'
+            },
+            {
+                question: '多对多 (M:N) 关系在数据库中如何实现？',
+                options: ['在两个表中各添加一个外键', '使用中间表（关联表）包含两个外键', '将两个表合并为一个表', '使用视图 (View)'],
+                correct: 1,
+                explanation: '多对多关系需要通过中间表来实现，中间表包含指向两个实体表的外键，通常以这两个外键作为复合主键。'
+            },
+            {
+                question: '第三范式 (3NF) 要求消除什么类型的依赖？',
+                options: ['部分函数依赖', '传递函数依赖', '多值依赖', '连接依赖'],
+                correct: 1,
+                explanation: '3NF 要求消除传递依赖，即非主键字段不能依赖于其他非主键字段，每个非主键字段必须直接依赖于主键。'
+            },
+            {
+                question: '在 ER 图中，菱形符号表示什么？',
+                options: ['实体 (Entity)', '属性 (Attribute)', '关系 (Relationship)', '主键 (Primary Key)'],
+                correct: 2,
+                explanation: '在 ER 图中，矩形表示实体，椭圆表示属性，菱形表示关系，线段用于连接它们。'
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function loadQuestion() {
+            answered = false;
+            const q = quizData[currentQuestion];
+            document.getElementById('quizCounter').textContent = `${currentQuestion + 1}/${quizData.length}`;
+            document.getElementById('quizProgressFill').style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            
+            document.getElementById('quizContent').innerHTML = `
+                <div class="quiz-question">${q.question}</div>
+                <div class="quiz-options">
+                    ${q.options.map((opt, i) => `
+                        <div class="quiz-option" onclick="selectAnswer(${i})" data-index="${i}">${opt}</div>
+                    `).join('')}
+                </div>
+            `;
+            
+            document.getElementById('quizFeedback').className = 'quiz-feedback';
+            document.getElementById('quizFeedback').classList.remove('show');
+            document.getElementById('quizBtn').classList.remove('show');
+        }
+
+        function selectAnswer(index) {
+            if (answered) return;
+            answered = true;
+            
+            const q = quizData[currentQuestion];
+            const options = document.querySelectorAll('.quiz-option');
+            
+            options.forEach((opt, i) => {
+                opt.classList.add('disabled');
+                if (i === q.correct) opt.classList.add('correct');
+                if (i === index && i !== q.correct) opt.classList.add('wrong');
+            });
+
+            if (index === q.correct) {
+                score++;
+                document.getElementById('quizScore').textContent = `得分: ${score}`;
+                document.getElementById('quizFeedback').className = 'quiz-feedback correct show';
+                document.getElementById('quizFeedback').textContent = `正确。${q.explanation}`;
+            } else {
+                document.getElementById('quizFeedback').className = 'quiz-feedback wrong show';
+                document.getElementById('quizFeedback').textContent = `错误。${q.explanation}`;
+            }
+
+            document.getElementById('quizBtn').classList.add('show');
+            document.getElementById('quizBtn').textContent = currentQuestion < quizData.length - 1 ? '下一题' : '查看结果';
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const percentage = Math.round((score / quizData.length) * 100);
+            let message = '';
+            if (percentage === 100) message = '满分。你已经掌握了数据库设计的核心概念。';
+            else if (percentage >= 80) message = '优秀。你对数据库设计有很好的理解。';
+            else if (percentage >= 60) message = '不错。建议回顾一下错题对应的章节。';
+            else message = '继续加油。重新学习上面的内容后再来挑战吧。';
+
+            document.getElementById('quizContainer').innerHTML = `
+                <div class="quiz-score">
+                    <h3>测验完成！</h3>
+                    <div class="score-number">${percentage}%</div>
+                    <p style="color: var(--text-muted); margin: 1rem 0;">你答对了 ${score}/${quizData.length} 道题</p>
+                    <p style="margin-bottom: 2rem;">${message}</p>
+                    <button class="btn btn-primary" onclick="restartQuiz()">重新测验</button>
+                </div>
+            `;
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('quizScore').textContent = '得分: 0';
+            document.getElementById('quizContainer').innerHTML = `
+                <div class="quiz-progress">
+                    <span id="quizCounter">1/5</span>
+                    <div class="quiz-progress-bar">
+                        <div class="quiz-progress-fill" id="quizProgressFill" style="width: 20%"></div>
+                    </div>
+                    <span id="quizScore">得分: 0</span>
+                </div>
+                <div id="quizContent"></div>
+                <div class="quiz-feedback" id="quizFeedback"></div>
+                <button class="quiz-btn" id="quizBtn" onclick="nextQuestion()">下一题</button>
+            `;
+            loadQuestion();
+        }
+
+        // Initialize quiz
+        loadQuestion();
+    </script>
+</body>
+</html>
